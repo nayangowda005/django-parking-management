@@ -216,6 +216,7 @@
           <div id="alertBox" class="alert"></div>
 
           <form id="parkForm">
+            {% csrf_token %}
             <div class="form-group">
               <label for="floorNum">Floor Number</label>
               <select id="floorNum" required>
@@ -271,6 +272,10 @@
     </div>
 
     <script>
+      function getCSRFToken() {
+        return document.querySelector("[name=csrfmiddlewaretoken]").value;
+      }
+
       function showAlert(message, isError = false) {
         const box = document.getElementById("alertBox");
         box.textContent = message;
@@ -342,13 +347,16 @@
 
           const res = await fetch("/api/park/", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              "Content-Type": "application/json",
+              "X-CSRFToken": getCSRFToken(),
+            },
             body: JSON.stringify(payload),
           });
           const result = await res.json();
 
           if (!res.ok) {
-            showAlert(result.error || "Invalid input.", true);
+            showAlert(result.error || result.detail || "Invalid input.", true);
           } else {
             showAlert(
               `Parked ${result.vehicle_no} at Floor ${result.floor_num}, Slot ${result.slot_num}!`,
@@ -357,40 +365,6 @@
             loadDashboard();
           }
         });
-
-      async function checkoutVehicle(floorNum, slotNum, vehicleNo, startTime) {
-        const defaultExit = Math.min(23, startTime + 3);
-        const exitInput = prompt(
-          `Enter exit hour (0-23) for ${vehicleNo} (Parked at ${startTime}:00):`,
-          defaultExit,
-        );
-        if (exitInput === null) return;
-
-        const res = await fetch("/api/checkout/", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            floor_num: floorNum,
-            slot_num: slotNum,
-            vehicle_no: vehicleNo,
-            end_time: parseInt(exitInput),
-          }),
-        });
-        const receipt = await res.json();
-
-        if (!res.ok) {
-          showAlert(receipt.error || "Checkout failed.", true);
-        } else {
-          document.getElementById("receiptBox").innerHTML = `
-                <strong>Floor ${receipt.floor_num} | Slot ${receipt.slot_num}</strong><br>
-                Vehicle No: <strong>${receipt.vehicle_no}</strong><br>
-                Duration: ${receipt.duration_hrs} hr(s) (${receipt.start_time}:00 - ${receipt.end_time}:00)<br>
-                <div style="font-size: 1.15rem; margin-top: 6px;">Total Fare: <strong>Rs. ${receipt.total_fare}</strong></div>
-                <span class="paid-tag">Paid & Checked Out</span>
-            `;
-          loadDashboard();
-        }
-      }
 
       loadDashboard();
     </script>
