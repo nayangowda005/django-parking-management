@@ -313,7 +313,7 @@
                                 <div class="slot-title">Slot ${String(slot.slot_num).padStart(2, "0")}</div>
                                 <div class="slot-info">${slot.vehicle_no}<br>Parked: ${slot.start_time}:00</div>
                             </div>
-                            <button class="checkout-btn" onclick="checkoutVehicle(${floorNum}, ${slot.slot_num}, '${slot.vehicle_no}', ${slot.start_time})">
+                            <button type="button" class="checkout-btn" onclick="checkoutVehicle(${floorNum}, ${slot.slot_num}, '${slot.vehicle_no}', ${slot.start_time})">
                                 Checkout
                             </button>
                         </div>
@@ -365,6 +365,46 @@
             loadDashboard();
           }
         });
+
+      async function checkoutVehicle(floorNum, slotNum, vehicleNo, startTime) {
+        const defaultExit = Math.min(23, startTime + 3);
+        const exitInput = prompt(
+          `Enter exit hour (0-23) for ${vehicleNo} (Parked at ${startTime}:00):`,
+          defaultExit,
+        );
+        if (exitInput === null) return;
+
+        const res = await fetch("/api/checkout/", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": getCSRFToken(),
+          },
+          body: JSON.stringify({
+            floor_num: floorNum,
+            slot_num: slotNum,
+            vehicle_no: vehicleNo,
+            end_time: parseInt(exitInput),
+          }),
+        });
+        const receipt = await res.json();
+
+        if (!res.ok) {
+          showAlert(
+            receipt.error || receipt.detail || "Checkout failed.",
+            true,
+          );
+        } else {
+          document.getElementById("receiptBox").innerHTML = `
+                <strong>Floor ${receipt.floor_num} | Slot ${receipt.slot_num}</strong><br>
+                Vehicle No: <strong>${receipt.vehicle_no}</strong><br>
+                Duration: ${receipt.duration_hrs} hr(s) (${receipt.start_time}:00 - ${receipt.end_time}:00)<br>
+                <div style="font-size: 1.15rem; margin-top: 6px;">Total Fare: <strong>Rs. ${receipt.total_fare}</strong></div>
+                <span class="paid-tag">Paid & Checked Out</span>
+            `;
+          loadDashboard();
+        }
+      }
 
       loadDashboard();
     </script>
