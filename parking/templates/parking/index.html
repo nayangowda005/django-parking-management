@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart Parking Management System</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      }
+      body {
+        margin: 0;
+        background-color: #f1f5f9;
+        color: #1e293b;
+      }
+
+      /* Top Header */
+      header {
+        background-color: #0f172a;
+        color: white;
+        padding: 16px 32px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 1.4rem;
+      }
+      .stats {
+        display: flex;
+        gap: 12px;
+      }
+      .badge {
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 0.9rem;
+      }
+      .badge-total {
+        background-color: #2563eb;
+      }
+      .badge-avail {
+        background-color: #10b981;
+      }
+      .badge-occ {
+        background-color: #ef4444;
+      }
+
+      /* Main Two-Column Layout */
+      .container {
+        max-width: 1200px;
+        margin: 24px auto;
+        padding: 0 20px;
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 24px;
+      }
+      @media (max-width: 850px) {
+        .container {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .card {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        margin-bottom: 20px;
+      }
+      .card h2 {
+        margin-top: 0;
+        font-size: 1.15rem;
+        border-bottom: 1px solid #e2e8f0;
+        padding-bottom: 10px;
+      }
+
+      /* Slot Grid */
+      .slots-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+        gap: 12px;
+        margin-top: 14px;
+      }
+      .slot-card {
+        border-radius: 8px;
+        padding: 12px;
+        color: white;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 95px;
+      }
+      .slot-available {
+        background-color: #10b981;
+      }
+      .slot-occupied {
+        background-color: #f87171;
+      }
+      .slot-title {
+        font-weight: bold;
+        font-size: 1rem;
+      }
+      .slot-info {
+        font-size: 0.82rem;
+        margin: 4px 0;
+      }
+      .checkout-btn {
+        background: white;
+        color: #dc2626;
+        border: none;
+        border-radius: 5px;
+        padding: 5px 8px;
+        font-weight: 600;
+        cursor: pointer;
+        margin-top: 6px;
+      }
+      .checkout-btn:hover {
+        background: #fee2e2;
+      }
+
+      /* Form Styling */
+      .form-group {
+        margin-bottom: 14px;
+      }
+      label {
+        display: block;
+        font-size: 0.88rem;
+        font-weight: 600;
+        margin-bottom: 5px;
+      }
+      input,
+      select {
+        width: 100%;
+        padding: 9px 10px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        font-size: 0.95rem;
+      }
+      .btn-primary {
+        width: 100%;
+        background-color: #2563eb;
+        color: white;
+        border: none;
+        padding: 11px;
+        border-radius: 6px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .btn-primary:hover {
+        background-color: #1d4ed8;
+      }
+
+      /* Receipt & Alerts */
+      .receipt-box {
+        background: #f8fafc;
+        border: 1px dashed #94a3b8;
+        border-radius: 8px;
+        padding: 14px;
+        line-height: 1.6;
+      }
+      .paid-tag {
+        display: inline-block;
+        background: #10b981;
+        color: white;
+        padding: 3px 10px;
+        border-radius: 12px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        margin-top: 6px;
+      }
+      .alert {
+        padding: 10px 14px;
+        border-radius: 6px;
+        margin-bottom: 14px;
+        font-size: 0.9rem;
+        display: none;
+      }
+      .alert-error {
+        background: #fee2e2;
+        color: #b91c1c;
+        border: 1px solid #fca5a5;
+      }
+      .alert-success {
+        background: #dcfce7;
+        color: #15803d;
+        border: 1px solid #86efac;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Smart Parking Management System</h1>
+      <div class="stats">
+        <span class="badge badge-total" id="totalSlots">Total Slots: 0</span>
+        <span class="badge badge-avail" id="availSlots">Available: 0</span>
+        <span class="badge badge-occ" id="occSlots">Occupied: 0</span>
+      </div>
+    </header>
+
+    <div class="container">
+      <!-- Left Column: Floors & Slots -->
+      <div id="floorsContainer">
+        <div class="card">Loading parking floors...</div>
+      </div>
+
+      <!-- Right Column: Park Form & Receipt -->
+      <div>
+        <div class="card">
+          <h2>Park a Vehicle</h2>
+          <div id="alertBox" class="alert"></div>
+
+          <form id="parkForm">
+            <div class="form-group">
+              <label for="floorNum">Floor Number</label>
+              <select id="floorNum" required>
+                <option value="1">Floor 1</option>
+                <option value="2">Floor 2</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="slotNum">Slot Number (1 - 10)</label>
+              <input
+                type="number"
+                id="slotNum"
+                min="1"
+                max="10"
+                value="1"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label for="vehicleNo">Vehicle Number</label>
+              <input
+                type="text"
+                id="vehicleNo"
+                placeholder="e.g. KA-01-AB-1234"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label for="startTime">Entry Hour (0 - 23)</label>
+              <input
+                type="number"
+                id="startTime"
+                min="0"
+                max="23"
+                value="10"
+                required
+              />
+            </div>
+            <button type="submit" class="btn-primary">Park Vehicle</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Latest Parking Receipt</h2>
+          <div id="receiptBox" class="receipt-box">
+            <em
+              >No checkouts yet. Click "Checkout" on any occupied slot to
+              calculate fare.</em
+            >
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      function showAlert(message, isError = false) {
+        const box = document.getElementById("alertBox");
+        box.textContent = message;
+        box.className = isError ? "alert alert-error" : "alert alert-success";
+        box.style.display = "block";
+        setTimeout(() => {
+          box.style.display = "none";
+        }, 4000);
+      }
+
+      async function loadDashboard() {
+        const res = await fetch("/api/dashboard/");
+        const data = await res.json();
+
+        document.getElementById("totalSlots").textContent =
+          `Total Slots: ${data.total_slots}`;
+        document.getElementById("availSlots").textContent =
+          `Available: ${data.available_count}`;
+        document.getElementById("occSlots").textContent =
+          `Occupied: ${data.occupied_count}`;
+
+        const container = document.getElementById("floorsContainer");
+        container.innerHTML = "";
+
+        for (const [floorNum, slots] of Object.entries(data.floors)) {
+          const card = document.createElement("div");
+          card.className = "card";
+
+          let slotsHTML = slots
+            .map((slot) => {
+              if (slot.is_occupied) {
+                return `
+                        <div class="slot-card slot-occupied">
+                            <div>
+                                <div class="slot-title">Slot ${String(slot.slot_num).padStart(2, "0")}</div>
+                                <div class="slot-info">${slot.vehicle_no}<br>Parked: ${slot.start_time}:00</div>
+                            </div>
+                            <button class="checkout-btn" onclick="checkoutVehicle(${floorNum}, ${slot.slot_num}, '${slot.vehicle_no}', ${slot.start_time})">
+                                Checkout
+                            </button>
+                        </div>
+                    `;
+              } else {
+                return `
+                        <div class="slot-card slot-available">
+                            <div class="slot-title">Slot ${String(slot.slot_num).padStart(2, "0")}</div>
+                            <div class="slot-info">Available</div>
+                        </div>
+                    `;
+              }
+            })
+            .join("");
+
+          card.innerHTML = `<h2>Floor ${floorNum}</h2><div class="slots-grid">${slotsHTML}</div>`;
+          container.appendChild(card);
+        }
+      }
+
+      document
+        .getElementById("parkForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const payload = {
+            floor_num: parseInt(document.getElementById("floorNum").value),
+            slot_num: parseInt(document.getElementById("slotNum").value),
+            vehicle_no: document.getElementById("vehicleNo").value.trim(),
+            start_time: parseInt(document.getElementById("startTime").value),
+          };
+
+          const res = await fetch("/api/park/", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          const result = await res.json();
+
+          if (!res.ok) {
+            showAlert(result.error || "Invalid input.", true);
+          } else {
+            showAlert(
+              `Parked ${result.vehicle_no} at Floor ${result.floor_num}, Slot ${result.slot_num}!`,
+            );
+            document.getElementById("vehicleNo").value = "";
+            loadDashboard();
+          }
+        });
+
+      async function checkoutVehicle(floorNum, slotNum, vehicleNo, startTime) {
+        const defaultExit = Math.min(23, startTime + 3);
+        const exitInput = prompt(
+          `Enter exit hour (0-23) for ${vehicleNo} (Parked at ${startTime}:00):`,
+          defaultExit,
+        );
+        if (exitInput === null) return;
+
+        const res = await fetch("/api/checkout/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            floor_num: floorNum,
+            slot_num: slotNum,
+            vehicle_no: vehicleNo,
+            end_time: parseInt(exitInput),
+          }),
+        });
+        const receipt = await res.json();
+
+        if (!res.ok) {
+          showAlert(receipt.error || "Checkout failed.", true);
+        } else {
+          document.getElementById("receiptBox").innerHTML = `
+                <strong>Floor ${receipt.floor_num} | Slot ${receipt.slot_num}</strong><br>
+                Vehicle No: <strong>${receipt.vehicle_no}</strong><br>
+                Duration: ${receipt.duration_hrs} hr(s) (${receipt.start_time}:00 - ${receipt.end_time}:00)<br>
+                <div style="font-size: 1.15rem; margin-top: 6px;">Total Fare: <strong>Rs. ${receipt.total_fare}</strong></div>
+                <span class="paid-tag">Paid & Checked Out</span>
+            `;
+          loadDashboard();
+        }
+      }
+
+      loadDashboard();
+    </script>
+  </body>
+</html>
